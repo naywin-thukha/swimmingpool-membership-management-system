@@ -171,6 +171,3 @@ firmware/       ESP32 Arduino sketch
 
 Built by [naywin-thukha](https://github.com/naywin-thukha).
 
-## License
-
-Add a license of your choice (for example MIT) before publishing.
