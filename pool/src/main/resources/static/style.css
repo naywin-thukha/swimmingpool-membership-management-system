@@ -1,0 +1,15 @@
+body { background: #f4f7fb; padding-bottom: 2rem; }
+.navbar { background: linear-gradient(90deg, #0d6efd, #0aa2c0); }
+.card { border: 0; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.stat { border-top: 4px solid; height: 100%; }
+.stat h3 { margin: 0; }
+.chart { position: relative; height: 240px; }
+@media print { .navbar, .no-print { display: none !important; } }
+
+#tapPopup { display: none; position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,.6); align-items: center; justify-content: center; }
+.popup-box { width: 90%; max-width: 420px; }
+.squares { display: grid; grid-template-columns: repeat(10, 22px); gap: 6px;
+  justify-content: center; margin: 16px 0 8px; }
+.sq { width: 22px; height: 22px; border-radius: 4px; background: #ced4da; }
+.sq.free { background: #198754; }

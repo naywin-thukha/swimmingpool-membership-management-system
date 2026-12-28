@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+
 public interface VisitRepository extends JpaRepository<Visit, Long> {
 
     long countByMembershipId(Long membershipId);
@@ -14,4 +15,8 @@ public interface VisitRepository extends JpaRepository<Visit, Long> {
     boolean existsByMembershipMemberIdAndCheckInTimeAfter(Long memberId, LocalDateTime time);
 
     long countByCheckInTimeGreaterThanEqualAndCheckInTimeLessThan(LocalDateTime from, LocalDateTime to);
+
+    java.util.List<Visit> findByCheckInTimeGreaterThanEqual(LocalDateTime from);
+
+    java.util.List<Visit> findTop10ByOrderByCheckInTimeDesc();
 }

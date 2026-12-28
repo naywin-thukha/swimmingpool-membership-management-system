@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="card stat border-primary p-3"><small>Revenue this month</small><h3 id="revenue">-</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card stat border-success p-3"><small>Visits today</small><h3 id="today">-</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card stat border-info p-3"><small>Active memberships</small><h3 id="active">-</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card stat border-warning p-3"><small>New / renewals</small><h3 id="newRenew">-</h3></div></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-8"><div class="card p-3"><h5>Monthly revenue</h5><div class="chart"><canvas id="revenueChart"></canvas></div></div></div>
+        <div class="col-md-4"><div class="card p-3"><h5>Payment methods</h5><div class="chart"><canvas id="payChart"></canvas></div></div></div>
+        <div class="col-md-6"><div class="card p-3"><h5>Daily visits (7 days)</h5><div class="chart"><canvas id="dailyChart"></canvas></div></div></div>
+        <div class="col-md-6"><div class="card p-3"><h5>Peak hours (this month)</h5><div class="chart"><canvas id="peakChart"></canvas></div></div></div>
+        <div class="col-md-6"><div class="card p-3 h-100"><h5>Expiring in 7 days</h5>
+            <table class="table"><thead><tr><th>Name</th><th>End date</th><th>Left</th></tr></thead><tbody id="expiring"></tbody></table>
+        </div></div>
+        <div class="col-md-6"><div class="card p-3 h-100"><h5>Recent check-ins</h5>
+            <table class="table"><thead><tr><th>Name</th><th>Time</th></tr></thead><tbody id="recent"></tbody></table>
+        </div></div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="common.js"></script>
+<script>
+    async function load() {
+      const month = thisMonth();
+      const [d, s, monthly, expiring] = await Promise.all([
+        api("/dashboard"),
+        api("/reports/summary?month=" + month),
+        api("/reports/monthly-revenue?year=" + month.slice(0, 4)),
+        api("/memberships/expiring?days=7")
+      ]);
+      $("revenue").textContent = money(s.totalRevenue);
+      $("today").textContent = d.visitsToday;
+      $("active").textContent = d.activeMemberships;
+      $("newRenew").textContent = `${s.newMemberships} / ${s.renewals}`;
+
+      drawChart("revenueChart", "bar", MONTHS, monthly.map(m => m.total), COLORS[0]);
+      drawChart("payChart", "pie", Object.keys(s.revenueByMethod), Object.values(s.revenueByMethod), COLORS);
+      drawChart("dailyChart", "line", Object.keys(d.dailyVisits), Object.values(d.dailyVisits), COLORS[2]);
+      drawChart("peakChart", "bar", Object.keys(d.peakHours), Object.values(d.peakHours), COLORS[3]);
+
+      rows("expiring", expiring, m =>
+        `<tr><td>${esc(m.memberName)}</td><td>${m.endDate}</td><td>${m.visitsRemaining}</td></tr>`,
+        3, "Nothing expiring soon");
+      rows("recent", d.recent, c =>
+        `<tr><td>${esc(c.memberName)}</td><td>${new Date(c.time).toLocaleString()}</td></tr>`,
+        2, "No check-ins yet");
+    }
+    load();
+    setInterval(load, 10000);
+</script>
+</body>
+</html>
