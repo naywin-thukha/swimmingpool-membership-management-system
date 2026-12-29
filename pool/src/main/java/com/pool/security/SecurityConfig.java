@@ -1,13 +1,12 @@
 package com.pool.security;
 
 import com.pool.entity.AppUser;
+import com.pool.repository.PoolRepository;
 import com.pool.repository.AppUserRepository;
 import jakarta.servlet.DispatcherType;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
@@ -44,24 +43,22 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, AppUserRepository users,
-                                 @Value("${pool.device-key:}") String deviceKey) throws Exception {
+                                 PoolRepository pools) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/login.html", "/style.css", "/error").permitAll()
-                        // Card reader (device key) or logged-in staff
                         .requestMatchers(HttpMethod.POST, "/api/taps").access((user, context) -> {
-                            boolean device = !deviceKey.isBlank()
-                                    && deviceKey.equals(context.getRequest().getHeader("X-Device-Key"));
-                            var a = user.get();
-                            boolean staff = !(a instanceof AnonymousAuthenticationToken)
-                                    && a.getAuthorities().stream()
-                                    .anyMatch(g -> g.getAuthority().startsWith("ROLE_"));
+                            String key = context.getRequest().getHeader("X-Device-Key");
+                            boolean device = key != null
+                                    && pools.findByDeviceKeyHash(DeviceKeys.hash(key)).isPresent();
+                            boolean staff = user.get().getAuthorities().stream()
+                                    .anyMatch(g -> "ROLE_POOL_ADMIN".equals(g.getAuthority()));
                             return new AuthorizationDecision(device || staff);
                         })
-                        .requestMatchers("/api/me", "/api/change-password").authenticated()
                         .requestMatchers("/admin.html", "/api/admin/**").hasRole("SUPER_ADMIN")
-                        .requestMatchers("/api/**").hasAnyRole("SUPER_ADMIN", "POOL_ADMIN")
+                        .requestMatchers("/api/me", "/api/change-password").authenticated()
+                        .requestMatchers("/api/**").hasRole("POOL_ADMIN")
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa()
                         .ignoringRequestMatchers(r -> r.getHeader("X-Device-Key") != null))

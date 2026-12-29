@@ -8,6 +8,7 @@ import com.pool.entity.Payment;
 import com.pool.exception.ConflictException;
 import com.pool.exception.NotFoundException;
 import com.pool.repository.*;
+import com.pool.security.CurrentPool;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,32 +19,29 @@ import java.util.Locale;
 @Service
 public class MembershipService {
 
-    private static final int VALID_MONTHS = 2;
-    private static final int VISITS = 30;
-
     private final MemberRepository members;
     private final MembershipRepository memberships;
     private final VisitRepository visits;
     private final PaymentRepository payments;
+    private final CurrentPool pool;
 
     public MembershipService(MemberRepository members, MembershipRepository memberships,
-                             VisitRepository visits, PaymentRepository payments) {
+                             VisitRepository visits, PaymentRepository payments, CurrentPool pool) {
         this.members = members;
         this.memberships = memberships;
         this.visits = visits;
         this.payments = payments;
+        this.pool = pool;
     }
 
-    // Saves the membership and its payment together: both or neither
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public MembershipResponse create(MembershipRequest request) {
-        Member member = members.lockById(request.memberId())
+        Member member = members.lockById(request.memberId(), pool.id())
                 .orElseThrow(() -> new NotFoundException("Member not found"));
         if (!member.isActive()) {
             throw new ConflictException("Member is inactive");
         }
 
-        // If a membership is still usable, the new one starts the day after it ends
         LocalDate today = LocalDate.now();
         LocalDate start = memberships.findByMemberIdOrderByStartDateAsc(member.getId()).stream()
                 .filter(m -> !m.getEndDate().isBefore(today))
@@ -56,8 +54,8 @@ public class MembershipService {
         membership.setRenewal(memberships.existsByMemberId(member.getId()));
         membership.setMember(member);
         membership.setStartDate(start);
-        membership.setEndDate(start.plusMonths(VALID_MONTHS));
-        membership.setVisitsAllowed(VISITS);
+        membership.setEndDate(start.plusMonths(2));
+        membership.setVisitsAllowed(30);
         membership.setPrice(request.price());
         memberships.save(membership);
 
@@ -72,9 +70,8 @@ public class MembershipService {
 
     @Transactional(readOnly = true)
     public List<MembershipResponse> forMember(Long memberId) {
-        if (!members.existsById(memberId)) {
-            throw new NotFoundException("Member not found");
-        }
+        members.findByIdAndPoolId(memberId, pool.id())
+                .orElseThrow(() -> new NotFoundException("Member not found"));
         return memberships.findByMemberIdOrderByStartDateAsc(memberId).stream()
                 .map(m -> MembershipResponse.of(m, visits.countByMembershipId(m.getId())))
                 .toList();
@@ -83,7 +80,7 @@ public class MembershipService {
     @Transactional(readOnly = true)
     public List<MembershipResponse> expiringWithin(int days) {
         LocalDate today = LocalDate.now();
-        return memberships.findEndingBetween(today, today.plusDays(days)).stream()
+        return memberships.findEndingBetween(pool.id(), today, today.plusDays(days)).stream()
                 .map(m -> MembershipResponse.of(m, visits.countByMembershipId(m.getId())))
                 .toList();
     }

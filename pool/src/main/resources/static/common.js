@@ -6,8 +6,9 @@ const PAGES = [
 const COLORS = ["#0d6efd", "#fd7e14", "#20c997", "#6f42c1", "#d63384"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const $ = id => document.getElementById(id);
-
 const current = location.pathname.split("/").pop() || "index.html";
+
+// ---------- Navbar ----------
 document.body.insertAdjacentHTML("afterbegin", `
   <nav class="navbar navbar-expand-md navbar-dark mb-4">
     <div class="container">
@@ -20,11 +21,13 @@ document.body.insertAdjacentHTML("afterbegin", `
           ${PAGES.map(([url, name]) =>
             `<a class="nav-link ${url === current ? "active" : ""}" href="${url}">${name}</a>`).join("")}
         </div>
+        <button id="logout" class="btn btn-sm btn-outline-light ms-md-auto">Log out</button>
       </div>
     </div>
   </nav>
   <div class="container"><div id="alert"></div></div>`);
 
+// ---------- Helpers ----------
 let alertTimer;
 function showAlert(message, type = "success") {
   $("alert").innerHTML = `<div class="alert alert-${type}">${esc(message)}</div>`;
@@ -86,6 +89,7 @@ function drawChart(id, type, labels, data, color) {
   });
 }
 
+// ---------- Tap popup ----------
 function tapCard(r) {
   const left = r.visitsRemaining ?? 0;
   const showSquares = r.allowed || r.message === "No visits left";
@@ -104,34 +108,47 @@ function tapCard(r) {
 document.body.insertAdjacentHTML("beforeend", `<div id="tapPopup"></div>`);
 let popupTimer;
 
+function hideTap() {
+  $("tapPopup").style.display = "none";
+}
+
 function showTap(r) {
   $("tapPopup").innerHTML = `<div class="popup-box">${tapCard(r)}</div>`;
   $("tapPopup").style.display = "flex";
   clearTimeout(popupTimer);
   popupTimer = setTimeout(hideTap, 6000);
 }
-
-function hideTap() {
-  $("tapPopup").style.display = "none";
-}
-
 $("tapPopup").onclick = hideTap;
 
-new EventSource("/api/taps/stream")
-  .addEventListener("tap", e => showTap(JSON.parse(e.data)));
+let stream;
+function connect() {
+  if (stream || document.hidden) return;
+  stream = new EventSource("/api/taps/stream");
+  stream.addEventListener("tap", e => showTap(JSON.parse(e.data)));
+}
+function disconnect() {
+  stream?.close();
+  stream = null;
+}
 
- document.querySelector("#menu").insertAdjacentHTML("beforeend",
-   `<button id="logout" class="btn btn-sm btn-outline-light ms-md-auto">Log out</button>`);
+// ---------- Login ----------
+$("logout").onclick = async () => {
+  await fetch("/logout", { method: "POST", headers: { "X-XSRF-TOKEN": xsrf() } });
+  location.href = "login.html";
+};
 
- $("logout").onclick = async () => {
-   await fetch("/logout", { method: "POST", headers: { "X-XSRF-TOKEN": xsrf() } });
-   location.href = "login.html";
- };
-
- api("/me").then(me => {
-   if (me.mustChangePassword) location.href = "change-password.html";
-   else if (me.role === "SUPER_ADMIN") {
-     $("logout").insertAdjacentHTML("beforebegin",
-       `<a class="nav-link" href="admin.html">Admins</a>`);
-   }
- });
+api("/me").then(me => {
+  if (me.mustChangePassword) {
+    location.href = "change-password.html";
+  } else if (me.role === "SUPER_ADMIN") {
+    if (current !== "admin.html") location.href = "admin.html";
+    else document.querySelector("#menu .navbar-nav").innerHTML =
+      `<a class="nav-link active" href="admin.html">Admins</a>`;
+  } else {
+    // Only pool admins receive tap popups
+    document.addEventListener("visibilitychange", () => document.hidden ? disconnect() : connect());
+    window.addEventListener("pagehide", disconnect);
+    window.addEventListener("pageshow", connect);
+    connect();
+  }
+});

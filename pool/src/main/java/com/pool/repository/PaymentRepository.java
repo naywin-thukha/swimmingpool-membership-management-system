@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    List<Payment> findByPaidAtGreaterThanEqualAndPaidAtLessThan(LocalDateTime from, LocalDateTime to);
+    List<Payment> findByMembershipMemberPoolIdAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+            Long poolId, LocalDateTime from, LocalDateTime to);
 }

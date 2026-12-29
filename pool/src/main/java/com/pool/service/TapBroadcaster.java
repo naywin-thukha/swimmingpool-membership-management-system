@@ -5,28 +5,32 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-// Keeps a live connection to each open browser page and pushes taps to it
+// Sends each tap only to the screens of its own pool
 @Component
 public class TapBroadcaster {
 
-    private final List<SseEmitter> screens = new CopyOnWriteArrayList<>();
+    private final Map<Long, List<SseEmitter>> screens = new ConcurrentHashMap<>();
 
-    public SseEmitter subscribe() {
-        SseEmitter screen = new SseEmitter(0L);   // no timeout
-        screens.add(screen);
-        screen.onCompletion(() -> screens.remove(screen));
-        screen.onError(e -> screens.remove(screen));
+    public SseEmitter subscribe(Long poolId) {
+        SseEmitter screen = new SseEmitter(0L);
+        List<SseEmitter> list = screens.computeIfAbsent(poolId, id -> new CopyOnWriteArrayList<>());
+        list.add(screen);
+        screen.onCompletion(() -> list.remove(screen));
+        screen.onError(e -> list.remove(screen));
         return screen;
     }
 
-    public void publish(TapResponse result) {
-        for (SseEmitter screen : screens) {
+    public void publish(Long poolId, TapResponse result) {
+        List<SseEmitter> list = screens.getOrDefault(poolId, List.of());
+        for (SseEmitter screen : list) {
             try {
                 screen.send(SseEmitter.event().name("tap").data(result, MediaType.APPLICATION_JSON));
             } catch (Exception e) {
-                screens.remove(screen);   // that page was closed
+                list.remove(screen);
             }
         }
     }

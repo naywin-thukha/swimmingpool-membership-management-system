@@ -5,6 +5,7 @@ import com.pool.entity.*;
 import com.pool.exception.ConflictException;
 import com.pool.exception.NotFoundException;
 import com.pool.repository.*;
+import com.pool.security.DeviceKeys;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +41,6 @@ public class AdminService {
         if (users.existsByUsername(request.username())) {
             throw new ConflictException("Username is already taken");
         }
-        // Reuses the pool if the name exists, such as "Main Pool"
         Pool pool = pools.findByName(request.poolName().trim()).orElseGet(() -> {
             Pool p = new Pool();
             p.setName(request.poolName().trim());
@@ -68,8 +68,7 @@ public class AdminService {
     }
 
     public void addMonth(Long poolId, Admin.Payment request) {
-        Pool pool = pools.findById(poolId)
-                .orElseThrow(() -> new NotFoundException("Pool not found"));
+        Pool pool = pool(poolId);
         LocalDate today = LocalDate.now();
         LocalDate from = pool.getPaidUntil() == null || pool.getPaidUntil().isBefore(today)
                 ? today : pool.getPaidUntil();
@@ -81,7 +80,19 @@ public class AdminService {
         payments.save(payment);
     }
 
-    // The super admin account can't be changed from this page
+    // Only the hash is stored, so the key is shown once
+    public String newDeviceKey(Long poolId) {
+        Pool pool = pool(poolId);
+        String key = DeviceKeys.generate();
+        pool.setDeviceKeyHash(DeviceKeys.hash(key));
+        return key;
+    }
+
+    private Pool pool(Long id) {
+        return pools.findById(id)
+                .orElseThrow(() -> new NotFoundException("Pool not found"));
+    }
+
     private AppUser poolAdmin(Long id) {
         return users.findById(id)
                 .filter(u -> u.getRole() == AppUser.Role.POOL_ADMIN)

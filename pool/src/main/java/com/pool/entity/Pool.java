@@ -17,4 +17,7 @@ public class Pool {
 
     @Column(name = "paid_until")
     private LocalDate paidUntil;
+
+    @Column(name = "device_key_hash")
+    private String deviceKeyHash;
 }

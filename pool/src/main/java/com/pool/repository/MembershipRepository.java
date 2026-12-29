@@ -13,7 +13,10 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
     boolean existsByMemberId(Long memberId);
 
+    List<Membership> findByMemberPoolId(Long poolId);
+
     @Query("select m from Membership m join fetch m.member "
-            + "where m.endDate between :from and :to order by m.endDate")
-    List<Membership> findEndingBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+            + "where m.member.poolId = :poolId and m.endDate between :from and :to order by m.endDate")
+    List<Membership> findEndingBetween(@Param("poolId") Long poolId,
+                                       @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

@@ -14,8 +14,8 @@
         <div class="row g-2">
             <div class="col-md-3"><input id="poolName" class="form-control" placeholder="Pool name" required></div>
             <div class="col-md-3"><input id="displayName" class="form-control" placeholder="Admin's name" required></div>
-            <div class="col-md-2"><input id="username" class="form-control" placeholder="Username" required></div>
-            <div class="col-md-2"><input id="password" class="form-control" placeholder="Temp password" minlength="8" required></div>
+            <div class="col-md-2"><input id="username" class="form-control" placeholder="Username" pattern="[A-Za-z0-9._\-]{3,50}" title="3-50 letters, numbers, . _ -" required></div>
+            <div class="col-md-2"><input id="password" class="form-control" placeholder="Temp password" minlength="8" maxlength="64" required></div>
             <div class="col-md-2"><button class="btn btn-primary w-100">Create</button></div>
         </div>
     </form>
@@ -35,8 +35,9 @@
         <td>${esc(a.poolName)}</td><td>${esc(a.displayName)}</td><td>${esc(a.username)}</td>
         <td>${a.paidUntil || "Not paid"}</td>
         <td><span class="badge bg-${a.enabled ? "success" : "secondary"}">${a.enabled ? "Active" : "Deactivated"}</span></td>
-        <td class="text-nowrap">
+        <td>
           <button class="btn btn-sm btn-outline-success" onclick="addMonth(${a.poolId})">Add month</button>
+          <button class="btn btn-sm btn-outline-dark" onclick="readerKey(${a.poolId})">Reader key</button>
           <button class="btn btn-sm btn-outline-primary" onclick="reset(${a.userId})">Reset password</button>
           <button class="btn btn-sm btn-outline-danger" onclick="toggle(${a.userId}, ${!a.enabled})">
             ${a.enabled ? "Deactivate" : "Activate"}</button>
@@ -49,6 +50,12 @@
       await api(`/admin/pools/${poolId}/add-month`, "POST", { amount });
       showAlert("One month added");
       load();
+    }
+
+    async function readerKey(poolId) {
+      if (!confirm("Create a new key? The old reader key will stop working.")) return;
+      const r = await api(`/admin/pools/${poolId}/device-key`, "POST");
+      prompt("Copy this key into the ESP32 secrets.h. It is shown only once.", r.key);
     }
 
     async function reset(id) {

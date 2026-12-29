@@ -35,4 +35,7 @@ public class Member {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "pool_id", updatable = false)
+    private Long poolId;
 }

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.IntStream;
+import com.pool.security.CurrentPool;
 
 @Service
 @Transactional(readOnly = true)
@@ -19,10 +20,12 @@ public class ReportService {
 
     private final PaymentRepository payments;
     private final VisitRepository visits;
+    private final CurrentPool pool;
 
-    public ReportService(PaymentRepository payments, VisitRepository visits) {
+    public ReportService(PaymentRepository payments, VisitRepository visits, CurrentPool pool) {
         this.payments = payments;
         this.visits = visits;
+        this.pool = pool;
     }
 
     public List<MonthlyRevenueResponse> monthlyRevenue(int year) {
@@ -47,11 +50,13 @@ public class ReportService {
 
         return new SummaryResponse(month.toString(), total(paid), byMethod,
                 paid.size() - renewals, renewals,
-                visits.countByCheckInTimeGreaterThanEqualAndCheckInTimeLessThan(from, to));
+                visits.countByMembershipMemberPoolIdAndCheckInTimeGreaterThanEqualAndCheckInTimeLessThan(
+                        pool.id(), from, to));
     }
 
     private List<Payment> paidBetween(LocalDateTime from, LocalDateTime to) {
-        return payments.findByPaidAtGreaterThanEqualAndPaidAtLessThan(from, to);
+        return payments.findByMembershipMemberPoolIdAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+                pool.id(), from, to);
     }
 
     private BigDecimal total(List<Payment> list) {

@@ -3,8 +3,8 @@ package com.pool.repository;
 import com.pool.entity.Visit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
-
 
 public interface VisitRepository extends JpaRepository<Visit, Long> {
 
@@ -14,9 +14,10 @@ public interface VisitRepository extends JpaRepository<Visit, Long> {
 
     boolean existsByMembershipMemberIdAndCheckInTimeAfter(Long memberId, LocalDateTime time);
 
-    long countByCheckInTimeGreaterThanEqualAndCheckInTimeLessThan(LocalDateTime from, LocalDateTime to);
+    long countByMembershipMemberPoolIdAndCheckInTimeGreaterThanEqualAndCheckInTimeLessThan(
+            Long poolId, LocalDateTime from, LocalDateTime to);
 
-    java.util.List<Visit> findByCheckInTimeGreaterThanEqual(LocalDateTime from);
+    List<Visit> findByMembershipMemberPoolIdAndCheckInTimeGreaterThanEqual(Long poolId, LocalDateTime from);
 
-    java.util.List<Visit> findTop10ByOrderByCheckInTimeDesc();
+    List<Visit> findTop10ByMembershipMemberPoolIdOrderByCheckInTimeDesc(Long poolId);
 }

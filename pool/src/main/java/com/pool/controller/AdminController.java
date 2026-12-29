@@ -46,4 +46,9 @@ public class AdminController {
         service.addMonth(id, request);
         return OK;
     }
+
+    @PostMapping("/pools/{id}/device-key")
+    public Map<String, String> deviceKey(@PathVariable("id") Long id) {
+        return Map.of("key", service.newDeviceKey(id));
+    }
 }

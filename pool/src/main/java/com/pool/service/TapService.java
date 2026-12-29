@@ -31,8 +31,8 @@ public class TapService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public TapResponse tap(TapRequest request) {
-        Member member = members.lockByCardUid(CardUid.normalize(request.cardUid())).orElse(null);
+    public TapResponse tap(TapRequest request, Long poolId) {
+        Member member = members.lockByCard(poolId, CardUid.normalize(request.cardUid())).orElse(null);
         if (member == null) {
             return TapResponse.denied("Unknown card", null);
         }
