@@ -38,13 +38,18 @@ function esc(value) {
   return div.innerHTML;
 }
 
+function xsrf() {
+  return decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1] || "");
+}
+
 async function api(path, method = "GET", body) {
   try {
+    const headers = { "X-XSRF-TOKEN": xsrf() };
+    if (body) headers["Content-Type"] = "application/json";
     const res = await fetch("/api" + path, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined
+      method, headers, body: body ? JSON.stringify(body) : undefined
     });
+    if (res.status === 401) location.href = "login.html";
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Request failed");
     return data;
@@ -114,3 +119,19 @@ $("tapPopup").onclick = hideTap;
 
 new EventSource("/api/taps/stream")
   .addEventListener("tap", e => showTap(JSON.parse(e.data)));
+
+ document.querySelector("#menu").insertAdjacentHTML("beforeend",
+   `<button id="logout" class="btn btn-sm btn-outline-light ms-md-auto">Log out</button>`);
+
+ $("logout").onclick = async () => {
+   await fetch("/logout", { method: "POST", headers: { "X-XSRF-TOKEN": xsrf() } });
+   location.href = "login.html";
+ };
+
+ api("/me").then(me => {
+   if (me.mustChangePassword) location.href = "change-password.html";
+   else if (me.role === "SUPER_ADMIN") {
+     $("logout").insertAdjacentHTML("beforebegin",
+       `<a class="nav-link" href="admin.html">Admins</a>`);
+   }
+ });
