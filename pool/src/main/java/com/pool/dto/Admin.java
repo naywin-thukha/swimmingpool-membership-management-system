@@ -22,6 +22,6 @@ public final class Admin {
     }
 
     public record Row(Long userId, Long poolId, String poolName, String displayName,
-                      String username, boolean enabled, LocalDate paidUntil) {
+                      String username, boolean enabled, LocalDate paidUntil, boolean readerOn) {
     }
 }

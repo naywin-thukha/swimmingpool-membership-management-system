@@ -38,6 +38,9 @@
         <td>
           <button class="btn btn-sm btn-outline-success" onclick="addMonth(${a.poolId})">Add month</button>
           <button class="btn btn-sm btn-outline-dark" onclick="readerKey(${a.poolId})">Reader key</button>
+          <button class="btn btn-sm btn-outline-${a.readerOn ? "warning" : "success"}"
+        onclick="reader(${a.poolId}, ${!a.readerOn})">
+  Turn reader ${a.readerOn ? "off" : "on"}</button>
           <button class="btn btn-sm btn-outline-primary" onclick="reset(${a.userId})">Reset password</button>
           <button class="btn btn-sm btn-outline-danger" onclick="toggle(${a.userId}, ${!a.enabled})">
             ${a.enabled ? "Deactivate" : "Activate"}</button>
@@ -70,6 +73,12 @@
       await api(`/admin/accounts/${id}/enabled?value=${value}`, "PATCH");
       load();
     }
+
+    async function reader(poolId, value) {
+  if (!value && !confirm("Turn off this pool's card reader?")) return;
+  await api(`/admin/pools/${poolId}/reader?value=${value}`, "PATCH");
+  load();
+}
 
     $("form").onsubmit = async e => {
       e.preventDefault();

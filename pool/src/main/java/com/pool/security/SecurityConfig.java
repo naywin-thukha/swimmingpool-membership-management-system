@@ -51,7 +51,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/taps").access((user, context) -> {
                             String key = context.getRequest().getHeader("X-Device-Key");
                             boolean device = key != null
-                                    && pools.findByDeviceKeyHash(DeviceKeys.hash(key)).isPresent();
+                                    && pools.findByDeviceKeyHash(DeviceKeys.hash(key))
+                                    .map(p -> p.isActive()).orElse(false);
                             boolean staff = user.get().getAuthorities().stream()
                                     .anyMatch(g -> "ROLE_POOL_ADMIN".equals(g.getAuthority()));
                             return new AuthorizationDecision(device || staff);

@@ -51,4 +51,10 @@ public class AdminController {
     public Map<String, String> deviceKey(@PathVariable("id") Long id) {
         return Map.of("key", service.newDeviceKey(id));
     }
+
+    @PatchMapping("/pools/{id}/reader")
+    public Map<String, String> reader(@PathVariable("id") Long id, @RequestParam("value") boolean value) {
+        service.setReader(id, value);
+        return OK;
+    }
 }

@@ -33,7 +33,7 @@ public class AdminService {
         return users.findByRole(AppUser.Role.POOL_ADMIN).stream().map(u -> {
             Pool p = pools.findById(u.getPoolId()).orElseThrow();
             return new Admin.Row(u.getId(), p.getId(), p.getName(), u.getDisplayName(),
-                    u.getUsername(), u.isEnabled(), p.getPaidUntil());
+                    u.getUsername(), u.isEnabled(), p.getPaidUntil(), p.isActive());
         }).toList();
     }
 
@@ -97,5 +97,9 @@ public class AdminService {
         return users.findById(id)
                 .filter(u -> u.getRole() == AppUser.Role.POOL_ADMIN)
                 .orElseThrow(() -> new NotFoundException("Pool admin not found"));
+    }
+
+    public void setReader(Long poolId, boolean on) {
+        pool(poolId).setActive(on);
     }
 }
