@@ -150,5 +150,19 @@ api("/me").then(me => {
     window.addEventListener("pagehide", disconnect);
     window.addEventListener("pageshow", connect);
     connect();
+    showSubscription();
+  }
+
+  async function showSubscription() {
+    const s = await api("/subscription");
+    let type = "danger", text;
+
+    if (s.readOnly) text = "Subscription expired. You can view data but not add or sell.";
+    else if (s.daysLeft < 0) text = `Payment is ${-s.daysLeft} day(s) late. Changes stop after 7 days.`;
+    else if (s.daysLeft <= 7) { type = "warning"; text = `Subscription ends in ${s.daysLeft} day(s).`; }
+    else return;
+
+    $("alert").insertAdjacentHTML("beforebegin",
+      `<div class="alert alert-${type}">${text} Contact the software owner.</div>`);
   }
 });
