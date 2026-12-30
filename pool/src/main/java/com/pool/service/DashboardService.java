@@ -51,10 +51,13 @@ public class DashboardService {
         long visitsToday = list.stream()
                 .filter(v -> v.getCheckInTime().toLocalDate().equals(today)).count();
 
+        Map<Long, Long> used = visits.countPerMembership(poolId).stream()
+                .collect(java.util.stream.Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1]));
+
         long active = memberships.findByMemberPoolId(poolId).stream()
                 .filter(m -> m.getMember().isActive())
                 .filter(m -> !m.getStartDate().isAfter(today) && !m.getEndDate().isBefore(today))
-                .filter(m -> visits.countByMembershipId(m.getId()) < m.getVisitsAllowed())
+                .filter(m -> used.getOrDefault(m.getId(), 0L) < m.getVisitsAllowed())
                 .count();
 
         var recent = visits.findTop10ByMembershipMemberPoolIdOrderByCheckInTimeDesc(poolId).stream()
